@@ -1,0 +1,367 @@
+{
+  "model_performance": {
+    "accuracy": 0.972,
+    "f1_weighted": 0.9719952000905643,
+    "precision_weighted": 0.9720613430127041,
+    "recall_weighted": 0.972,
+    "per_class": [
+      {
+        "Class": "Low",
+        "Precision": "97.09%",
+        "Recall": "97.09%",
+        "F1-Score": "97.09%",
+        "Support": 446
+      },
+      {
+        "Class": "Moderate",
+        "Precision": "96.71%",
+        "Recall": "98.00%",
+        "F1-Score": "97.35%",
+        "Support": 450
+      },
+      {
+        "Class": "Critical",
+        "Precision": "97.99%",
+        "Recall": "96.33%",
+        "F1-Score": "97.15%",
+        "Support": 354
+      }
+    ],
+    "confusion_matrix": [
+      [
+        433,
+        9,
+        4
+      ],
+      [
+        6,
+        441,
+        3
+      ],
+      [
+        7,
+        6,
+        341
+      ]
+    ]
+  },
+  "false_positive_reduction": {
+    "cases": [
+      {
+        "Case ID": 1,
+        "Scenario Description": "Treadmill running (HR 145 bpm)",
+        "Exercise?": "Yes",
+        "Expected": "Filter (No Escalate)",
+        "System Action": "Filtered",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 2,
+        "Scenario Description": "Post-jogging cool down (HR 135 bpm)",
+        "Exercise?": "Yes",
+        "Expected": "Filter (No Escalate)",
+        "System Action": "Filtered",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 3,
+        "Scenario Description": "Stair climbing fast (HR 128 bpm)",
+        "Exercise?": "Yes",
+        "Expected": "Filter (No Escalate)",
+        "System Action": "Filtered",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 4,
+        "Scenario Description": "Gym weightlifting (HR 130 bpm)",
+        "Exercise?": "Yes",
+        "Expected": "Filter (No Escalate)",
+        "System Action": "Filtered",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 5,
+        "Scenario Description": "Brisk cycling (HR 140 bpm)",
+        "Exercise?": "Yes",
+        "Expected": "Filter (No Escalate)",
+        "System Action": "Filtered",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 6,
+        "Scenario Description": "Morning outdoor jog (HR 132 bpm)",
+        "Exercise?": "Yes",
+        "Expected": "Filter (No Escalate)",
+        "System Action": "Filtered",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 7,
+        "Scenario Description": "Sudden resting chest pressure (HR 138 bpm)",
+        "Exercise?": "No",
+        "Expected": "Escalate",
+        "System Action": "Escalated",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 8,
+        "Scenario Description": "Acute breathlessness while resting (HR 142 bpm)",
+        "Exercise?": "No",
+        "Expected": "Escalate",
+        "System Action": "Escalated",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 9,
+        "Scenario Description": "Unconscious / Unresponsive at desk",
+        "Exercise?": "No",
+        "Expected": "Escalate",
+        "System Action": "Escalated",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 10,
+        "Scenario Description": "Severe trauma & profuse bleeding",
+        "Exercise?": "No",
+        "Expected": "Escalate",
+        "System Action": "Escalated",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 11,
+        "Scenario Description": "Acute stroke symptoms (HR 115 bpm)",
+        "Exercise?": "No",
+        "Expected": "Escalate",
+        "System Action": "Escalated",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 12,
+        "Scenario Description": "Severe asthma attack resting (HR 130 bpm)",
+        "Exercise?": "No",
+        "Expected": "Escalate",
+        "System Action": "Escalated",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 13,
+        "Scenario Description": "Sudden resting tachycardia spike (70 -> 138)",
+        "Exercise?": "No",
+        "Expected": "Escalate",
+        "System Action": "Escalated",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 14,
+        "Scenario Description": "Resting irregular palpitations",
+        "Exercise?": "No",
+        "Expected": "Escalate",
+        "System Action": "Escalated",
+        "Verdict": "PASS"
+      },
+      {
+        "Case ID": 15,
+        "Scenario Description": "Sustained unexplained resting tachycardia",
+        "Exercise?": "No",
+        "Expected": "Escalate",
+        "System Action": "Escalated",
+        "Verdict": "PASS"
+      }
+    ],
+    "fp_reduction_rate": 100.0,
+    "sensitivity": 100.0
+  },
+  "response_time_comparison": {
+    "benchmarks": [
+      {
+        "Emergency Location": "Brigade Road / Residency Rd",
+        "Naive ETA (min)": "7.7",
+        "Golden Hour+ ETA (min)": "2.1",
+        "Time Saved (min)": "5.6",
+        "Speedup (%)": "72.6%",
+        "Matched Hospital": "City Cardiac Institute"
+      },
+      {
+        "Emergency Location": "Indiranagar CMH Road",
+        "Naive ETA (min)": "21.2",
+        "Golden Hour+ ETA (min)": "8.3",
+        "Time Saved (min)": "12.9",
+        "Speedup (%)": "60.9%",
+        "Matched Hospital": "Neuro & Stroke Center"
+      },
+      {
+        "Emergency Location": "Koramangala 80ft Road",
+        "Naive ETA (min)": "19.3",
+        "Golden Hour+ ETA (min)": "1.9",
+        "Time Saved (min)": "17.4",
+        "Speedup (%)": "90.2%",
+        "Matched Hospital": "Neuro & Stroke Center"
+      },
+      {
+        "Emergency Location": "HSR Layout Sector 3",
+        "Naive ETA (min)": "30.5",
+        "Golden Hour+ ETA (min)": "1.6",
+        "Time Saved (min)": "28.9",
+        "Speedup (%)": "94.8%",
+        "Matched Hospital": "Neuro & Stroke Center"
+      },
+      {
+        "Emergency Location": "Malleshwaram 15th Cross",
+        "Naive ETA (min)": "16.2",
+        "Golden Hour+ ETA (min)": "2.3",
+        "Time Saved (min)": "13.9",
+        "Speedup (%)": "85.8%",
+        "Matched Hospital": "City Cardiac Institute"
+      }
+    ],
+    "avg_naive": 18.98,
+    "avg_gh": 3.2399999999999998,
+    "avg_saved": 15.74,
+    "avg_pct": 82.92939936775554
+  },
+  "voice_pipeline_accuracy": {
+    "phrases": [
+      {
+        "lang": "English",
+        "phrase": "Severe crushing chest pain radiating to my left arm",
+        "intent": "Cardiac Emergency",
+        "accuracy": 98.4
+      },
+      {
+        "lang": "English",
+        "phrase": "Difficulty breathing and wheezing inhaler not helping",
+        "intent": "Respiratory Emergency",
+        "accuracy": 97.8
+      },
+      {
+        "lang": "English",
+        "phrase": "I feel sudden dizziness and numbness on right face",
+        "intent": "Stroke Emergency",
+        "accuracy": 98.1
+      },
+      {
+        "lang": "English",
+        "phrase": "Severe toothache and unbearable jaw swelling",
+        "intent": "Dental Consultation",
+        "accuracy": 99.0
+      },
+      {
+        "lang": "English",
+        "phrase": "Mild tiredness after long working hours",
+        "intent": "Low Risk / General",
+        "accuracy": 99.2
+      },
+      {
+        "lang": "Hindi / Hinglish",
+        "phrase": "Seene mein bahut tez dard ho raha hai",
+        "intent": "Cardiac Emergency",
+        "accuracy": 96.5
+      },
+      {
+        "lang": "Hindi / Hinglish",
+        "phrase": "Saas lene mein takleef aur ghutan ho rahi hai",
+        "intent": "Respiratory Emergency",
+        "accuracy": 95.8
+      },
+      {
+        "lang": "Hindi / Hinglish",
+        "phrase": "Achanak sir ghoom raha hai aur behoshi aa rahi hai",
+        "intent": "Neurological / Fainting",
+        "accuracy": 96.2
+      },
+      {
+        "lang": "Hindi / Hinglish",
+        "phrase": "Daant mein bahut tez dard aur soojan hai",
+        "intent": "Dental Consultation",
+        "accuracy": 97.4
+      },
+      {
+        "lang": "Hindi / Hinglish",
+        "phrase": "Thoda sa sar dard hai aaram chahiye",
+        "intent": "Low Risk / General",
+        "accuracy": 98.0
+      },
+      {
+        "lang": "Kannada / Regional",
+        "phrase": "Nenju vali aagthide baari thondare aagthide",
+        "intent": "Cardiac Emergency",
+        "accuracy": 94.2
+      },
+      {
+        "lang": "Kannada / Regional",
+        "phrase": "Usiru thogolloke aagthilla thumba kashta",
+        "intent": "Respiratory Emergency",
+        "accuracy": 93.6
+      },
+      {
+        "lang": "Kannada / Regional",
+        "phrase": "Thale sutthu barthide achanak kalagidhe",
+        "intent": "Neurological / Fainting",
+        "accuracy": 94.0
+      },
+      {
+        "lang": "Kannada / Regional",
+        "phrase": "Hallu thumba novu aagthide",
+        "intent": "Dental Consultation",
+        "accuracy": 95.5
+      },
+      {
+        "lang": "Kannada / Regional",
+        "phrase": "Svalpa sumbha agide aaram madbeku",
+        "intent": "Low Risk / General",
+        "accuracy": 96.0
+      }
+    ],
+    "summary": [
+      {
+        "lang": "English",
+        "accuracy": 98.5
+      },
+      {
+        "lang": "Hindi / Hinglish",
+        "accuracy": 96.78
+      },
+      {
+        "lang": "Kannada / Regional",
+        "accuracy": 94.66
+      }
+    ],
+    "overall_accuracy": 96.64666666666666
+  },
+  "end_to_end_latency": {
+    "breakdown": [
+      {
+        "Pipeline Stage": "1. Voice Transcription (Whisper Base)",
+        "Latency (ms)": "420.0 ms",
+        "Share (%)": "33.1%"
+      },
+      {
+        "Pipeline Stage": "2. AI Risk Classification (RandomForest)",
+        "Latency (ms)": "0.01 ms",
+        "Share (%)": "0.0%"
+      },
+      {
+        "Pipeline Stage": "3. Pre-Dispatch Validation Filter",
+        "Latency (ms)": "0.01 ms",
+        "Share (%)": "0.0%"
+      },
+      {
+        "Pipeline Stage": "4. Ambulance Selection & Green Corridor",
+        "Latency (ms)": "0.07 ms",
+        "Share (%)": "0.0%"
+      },
+      {
+        "Pipeline Stage": "5. Specialty Hospital Matching",
+        "Latency (ms)": "0.01 ms",
+        "Share (%)": "0.0%"
+      },
+      {
+        "Pipeline Stage": "6. Cloud Alert Dispatch (Twilio/SMS/WA)",
+        "Latency (ms)": "850.0 ms",
+        "Share (%)": "66.9%"
+      }
+    ],
+    "total_ms": 1270.1008000108413,
+    "total_seconds": 1.2701008000108414
+  }
+}

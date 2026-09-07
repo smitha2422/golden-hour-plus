@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+    <!-- Vehicle Types -->
+    <vType id="passenger_car" accel="2.6" decel="4.5" sigma="0.5" length="4.5" maxSpeed="15.0" guiShape="passenger" color="yellow"/>
+    <vType id="ambulance_emergency" accel="4.2" decel="6.5" sigma="0.1" length="6.5" maxSpeed="28.0" guiShape="emergency" color="red">
+        <param key="has.bluelight.device" value="true"/>
+        <param key="device.rerouting.probability" value="1.0"/>
+    </vType>
+
+    <!-- Emergency Routes -->
+    <route id="route_ambulance" edges="depot_to_j1 j1_to_j2 j2_to_j3 j3_to_patient patient_to_hosp"/>
+    <route id="route_civilian" edges="depot_to_j1 j1_to_j2 j2_to_j3"/>
+
+    <!-- Dispatched Emergency Vehicle -->
+    <vehicle id="AMB_108" type="ambulance_emergency" route="route_ambulance" depart="0.0" departLane="best" departSpeed="max">
+        <stop edge="j3_to_patient" duration="20" until="180"/>
+    </vehicle>
+
+    <!-- Background Traffic Flow (Simulating urban congestion) -->
+    <flow id="civilian_flow" type="passenger_car" route="route_civilian" begin="0" end="300" period="4" departLane="random"/>
+</routes>

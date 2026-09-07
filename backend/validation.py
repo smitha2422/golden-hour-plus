@@ -1,4 +1,8 @@
-REAL_SYMPTOMS = {"chest pain", "dizziness", "breathlessness", "cant breathe", "can't breathe"}
+REAL_SYMPTOMS = {
+    "chest pain", "dizziness", "breathlessness", "cant breathe", "can't breathe",
+    "unconscious", "stroke", "paralysis", "bleeding", "fainting", "seizure",
+    "heart attack", "cardiac", "wheezing"
+}
 
 
 def validate_before_escalation(readings: list, recent_activity: bool, symptom_text: str) -> bool:

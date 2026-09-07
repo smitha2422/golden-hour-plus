@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nodes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/nodes_file.xsd">
+    <node id="depot" x="0.0" y="0.0" type="priority"/>
+    <node id="junction_1" x="500.0" y="100.0" type="traffic_light" tl="TL_J1"/>
+    <node id="junction_2" x="1200.0" y="400.0" type="traffic_light" tl="TL_J2"/>
+    <node id="junction_3" x="1900.0" y="800.0" type="traffic_light" tl="TL_J3"/>
+    <node id="patient_site" x="2600.0" y="1200.0" type="priority"/>
+    <node id="hospital" x="3200.0" y="1600.0" type="priority"/>
+</nodes>

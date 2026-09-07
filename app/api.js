@@ -62,8 +62,37 @@ export const api = {
   processSymptom: (payload) => post("/process-symptom", payload),
   triggerEmergency: (payload) => post("/trigger-emergency", payload),
   listSymptoms: (userId) => get(`/symptoms/${userId}`),
-  bookTeleconsult: (userId) => post(`/book-teleconsult?user_id=${userId}`, {}),
+  bookTeleconsult: (userId, doctorId = null, specialty = null) =>
+    post(`/book-teleconsult?user_id=${userId}`, { doctor_id: doctorId, specialty }),
+  matchDoctors: (symptom = "", city = "Bengaluru") =>
+    get(`/doctors/match?symptom=${encodeURIComponent(symptom)}&city=${encodeURIComponent(city)}`),
+  listDoctors: () => get("/doctors"),
+  getDispatch: (dispatchId) => get(`/dispatch/${dispatchId}`),
+  getDispatchStatus: (dispatchId) => get(`/dispatch/${dispatchId}/status`),
+  verifyDispatch: (dispatchId, notes = "") => post(`/dispatch/${dispatchId}/verify`, { notes }),
+  rejectDispatch: (dispatchId, reason = "") => post(`/dispatch/${dispatchId}/reject`, { reason }),
+  getOptimizedRoute: (startLat, startLon, endLat, endLon, traffic = "medium") =>
+    get(`/route-optimize?start_lat=${startLat}&start_lon=${startLon}&end_lat=${endLat}&end_lon=${endLon}&traffic_density=${traffic}`),
+  simulateSumo: (payload) => post("/simulate-sumo-dispatch", payload),
+  getTwilioStatus: () => get("/twilio/status"),
+  verifyTwilioCallerId: (phoneNumber, friendlyName = "") =>
+    post("/twilio/verify-caller-id", { phone_number: phoneNumber, friendly_name: friendlyName }),
+  testTwilioCall: (phoneNumber, patientName = "Demo User") =>
+    post("/twilio/test-call", { phone_number: phoneNumber, patient_name: patientName }),
+  transcribeVoice: async (formData) => {
+    const res = await fetch(`${API_BASE}/transcribe-voice`, {
+      method: "POST",
+      body: formData,
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Transcription error (${res.status}): ${errText}`);
+    }
+    return await res.json();
+  },
 };
+
 
 // Generic API caller for standalone requests
 export async function apiCall(endpoint, method = "GET", body = null) {

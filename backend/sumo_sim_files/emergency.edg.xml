@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<edges xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/edges_file.xsd">
+    <edge id="depot_to_j1" from="depot" to="junction_1" priority="3" numLanes="3" speed="16.67"/>
+    <edge id="j1_to_j2" from="junction_1" to="junction_2" priority="4" numLanes="3" speed="19.44"/>
+    <edge id="j2_to_j3" from="junction_2" to="junction_3" priority="4" numLanes="4" speed="22.22"/>
+    <edge id="j3_to_patient" from="junction_3" to="patient_site" priority="3" numLanes="2" speed="13.89"/>
+    <edge id="patient_to_hosp" from="patient_site" to="hospital" priority="4" numLanes="3" speed="20.0"/>
+</edges>
