@@ -1,3 +1,3 @@
-# Expo HAS CHANGED
+# Expo version guidance
 
-Read the exact versioned docs at https://docs.expo.dev/versions/v54.0.0/ before writing any code.
+The app manifest declares Expo SDK 57. Read the matching versioned docs at https://docs.expo.dev/versions/v57.0.0/ before changing Expo-specific code. Keep Expo SDK packages aligned using `npx expo install`.

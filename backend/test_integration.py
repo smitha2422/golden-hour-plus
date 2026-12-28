@@ -57,7 +57,7 @@ class TestEndToEndIntegration(unittest.TestCase):
 
     def test_02_moderate_risk_flow(self):
         """Phase 1 + 2 + 8: Moderate Risk Symptom -> Specialty Teleconsultation Matched."""
-        symptom = "Severe toothache, jaw pain and swollen gums"
+        symptom = "Persistent dry cough, mild wheezing and chest congestion"
         heart_rate = 82.0
         
         # Phase 2: AI Risk Classification
@@ -67,7 +67,7 @@ class TestEndToEndIntegration(unittest.TestCase):
         # Phase 8: Specialty Doctor Matching
         from main import map_symptom_to_specialty
         specialty_info = map_symptom_to_specialty(symptom)
-        self.assertEqual(specialty_info["specialty"], "Dentist")
+        self.assertEqual(specialty_info["specialty"], "Pulmonologist")
 
         doctor = self.db.query(Doctor).filter_by(specialty=specialty_info["specialty"]).first()
         self.assertIsNotNone(doctor)

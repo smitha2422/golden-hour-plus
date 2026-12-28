@@ -10,12 +10,20 @@ import {
   ScrollView,
   ActivityIndicator,
   Linking,
+  Platform,
 } from "react-native";
-import { Audio } from "expo-av";
-import { api, API_BASE } from "../api";
+import {
+  AudioModule,
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+} from "expo-audio";
+import * as FileSystem from "expo-file-system";
+import { api, getApiBase } from "../api";
 import { classifyRiskOffline } from "../offline/offlineRiskEngine";
 import { validateBeforeEscalationOffline } from "../offline/offlineValidation";
 import { offlineStorage } from "../offline/offlineStorage";
+import { useLanguage } from "../i18n/LanguageContext";
 
 const TIER_COLORS = { Low: "#2ecc71", Moderate: "#f59e0b", Critical: "#e63946" };
 
@@ -26,15 +34,20 @@ export default function SymptomScreen({
   onResetProfile,
   onOpenTelehealth,
 }) {
+  const { t, language } = useLanguage();
   const [profile, setProfile] = useState(null);
+  const [serverOnline, setServerOnline] = useState(true);
   const [symptomText, setSymptomText] = useState("");
   const [heartRate, setHeartRate] = useState("");
+  const [iotHeartRateLive, setIotHeartRateLive] = useState(null);
   const [exercising, setExercising] = useState(false);
   const [result, setResult] = useState(null);
   const [isOfflineMode, setIsOfflineMode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordSecondsLeft, setRecordSecondsLeft] = useState(8);
+
+  const activeRecorderRef = useRef(null);
 
   // Visual Speech-to-Text & Review states
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -44,6 +57,12 @@ export default function SymptomScreen({
 
   const countdownTimerRef = useRef(null);
   const typewriterTimerRef = useRef(null);
+  const recordingTimerRef = useRef(null);
+
+  const checkServerStatus = async () => {
+    const isUp = await api.pingServer();
+    setServerOnline(isUp);
+  };
 
   const fetchProfile = async () => {
     if (!userId) return;
@@ -51,10 +70,12 @@ export default function SymptomScreen({
       const data = await api.getProfile(userId);
       if (data && !data.error) {
         setProfile(data);
+        setServerOnline(true);
         await offlineStorage.cacheProfile(data);
       }
     } catch (err) {
       console.log("Could not load profile from cloud, checking local storage...");
+      setServerOnline(false);
       const cached = await offlineStorage.getCachedProfile();
       if (cached) setProfile(cached);
     }
@@ -62,12 +83,40 @@ export default function SymptomScreen({
 
   useEffect(() => {
     fetchProfile();
+    checkServerStatus();
     // Try background sync if pending items exist
     offlineStorage.syncQueuedDataToBackend();
 
+    // Auto-poll IoT pulse sensor readings live from Arduino hardware
+    const ENABLE_IOT_POLLING = true;
+    let iotInterval = null;
+    if (ENABLE_IOT_POLLING && userId) {
+      iotInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`${getApiBase()}/iot-heart-rate/${userId}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.heart_rate && data.heart_rate > 0) {
+              setIotHeartRateLive(data.heart_rate);
+              setHeartRate(String(Math.round(data.heart_rate)));
+            }
+          }
+        } catch (err) {
+          // Ignore network errors in silent background poll
+        }
+      }, 3000);
+    }
+
     return () => {
+      if (iotInterval) clearInterval(iotInterval);
       if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
       if (typewriterTimerRef.current) clearInterval(typewriterTimerRef.current);
+      if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+      if (activeRecorderRef.current) {
+        try {
+          activeRecorderRef.current.stop();
+        } catch (e) { }
+      }
     };
   }, [userId]);
 
@@ -249,66 +298,144 @@ export default function SymptomScreen({
     setReviewCountdown(null);
   };
 
-  const recordAndSubmit = async () => {
+  const startVoiceRecording = async () => {
     try {
-      const { status } = await Audio.requestPermissionsAsync();
-      if (status !== "granted") {
+      const { granted } = await requestRecordingPermissionsAsync();
+      if (!granted) {
         Alert.alert(
-          "Permission needed",
-          "Microphone access was denied. Enable it in phone Settings > Apps > Expo Go > Permissions > Microphone."
+          "Microphone Permission Required",
+          "Microphone access was denied. Please enable it in Settings > Apps > Expo Go > Permissions > Microphone so you can speak or whisper symptoms hands-free."
         );
         return;
       }
 
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
+      await setAudioModeAsync({
+        allowsRecording: true,
+        playsInSilentMode: true,
       });
 
-      const recording = new Audio.Recording();
-      await recording.prepareToRecordAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
-      await recording.startAsync();
+      const options =
+        RecordingPresets?.HIGH_QUALITY ||
+        (Platform.OS === "android"
+          ? {
+            extension: ".m4a",
+            sampleRate: 44100,
+            numberOfChannels: 1,
+            bitRate: 128000,
+            isMeteringEnabled: false,
+            outputFormat: "mpeg4",
+            audioEncoder: "aac",
+          }
+          : {
+            extension: ".m4a",
+            sampleRate: 44100,
+            numberOfChannels: 1,
+            bitRate: 128000,
+            isMeteringEnabled: false,
+            outputFormat: "aac ",
+            audioQuality: 96,
+          });
+
+      const recorder = new AudioModule.AudioRecorder(options);
+      activeRecorderRef.current = recorder;
+
+      await recorder.prepareToRecordAsync();
+      recorder.record();
       setIsRecording(true);
       setRecordSecondsLeft(8);
       setVoiceTranscript("");
       pauseReviewCountdown();
 
-      const countdown = setInterval(() => {
-        setRecordSecondsLeft((s) => (s > 1 ? s - 1 : 1));
+      let remaining = 8;
+      if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = setInterval(async () => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          if (recordingTimerRef.current) {
+            clearInterval(recordingTimerRef.current);
+            recordingTimerRef.current = null;
+          }
+          await stopVoiceRecording();
+        } else {
+          setRecordSecondsLeft(remaining);
+        }
       }, 1000);
-
-      // 8-second recording window
-      await new Promise((resolve) => setTimeout(resolve, 8000));
-      clearInterval(countdown);
-
-      await recording.stopAndUnloadAsync();
+    } catch (err) {
+      console.error("Recording start error:", err);
       setIsRecording(false);
-      const uri = recording.getURI();
+      Alert.alert("Voice Error", err.message || "Failed to start audio recording.");
+    }
+  };
+
+  const stopVoiceRecording = async () => {
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+    const recorder = activeRecorderRef.current;
+    setIsRecording(false);
+    if (!recorder) return;
+
+    try {
+      await recorder.stop();
+      const uri = recorder.uri;
+      activeRecorderRef.current = null;
 
       if (!uri) {
-        Alert.alert("Recording failed", "No audio was captured. Try again.");
+        Alert.alert("Recording failed", "No audio was captured. Please try speaking again.");
         return;
       }
 
-      const extension = uri.split(".").pop();
-      const mimeType =
-        extension === "m4a"
-          ? "audio/m4a"
-          : extension === "caf"
-          ? "audio/x-caf"
-          : "audio/wav";
-
-      const formData = new FormData();
-      formData.append("audio", {
-        uri,
-        name: `symptom.${extension}`,
-        type: mimeType,
-      });
+      const extension = uri.split(".").pop() || "m4a";
 
       setIsTranscribing(true);
-      const data = await api.transcribeVoice(formData);
+
+      // Convert audio file into Base64 using FileSystem (lossless binary, avoids React Native 0.86 Blob bug)
+      let data = null;
+      try {
+        let base64Audio = null;
+        try {
+          base64Audio = await FileSystem.readAsStringAsync(uri, {
+            encoding: FileSystem.EncodingType?.Base64 || "base64",
+          });
+        } catch (fsErr) {
+          console.log("FileSystem readAsStringAsync notice:", fsErr.message);
+        }
+
+        if (!base64Audio) {
+          const audioResponse = await fetch(uri);
+          const audioBlob = await audioResponse.blob();
+          base64Audio = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const res = reader.result;
+              const cleanB64 =
+                typeof res === "string" && res.includes(",")
+                  ? res.split(",")[1]
+                  : res;
+              resolve(cleanB64);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(audioBlob);
+          });
+        }
+
+        if (base64Audio) {
+          data = await api.transcribeVoiceBase64(base64Audio, extension);
+        } else {
+          throw new Error("Could not encode audio to Base64");
+        }
+      } catch (uploadErr) {
+        console.log("Base64 upload fallback, attempting standard formData:", uploadErr.message);
+        const formData = new FormData();
+        formData.append("audio", {
+          uri,
+          name: `symptom_${Date.now()}.${extension}`,
+          type: extension === "m4a" ? "audio/m4a" : "audio/wav",
+        });
+        data = await api.transcribeVoice(formData);
+      }
+
       setIsTranscribing(false);
 
       const recognized = (data?.transcribed_text || "").trim();
@@ -317,59 +444,71 @@ export default function SymptomScreen({
         setVoiceTranscript(recognized);
         startTypewriterAnimation(recognized);
       } else {
+        const reason = (data?.error || "").trim();
+        const diag =
+          data?.audio_size_bytes > 0
+            ? `\n\n(Audio: ${data.audio_duration_sec || "?"}s • ${Math.round(data.audio_size_bytes / 1024)} KB • mic peak: ${data.raw_peak ?? "?"})`
+            : "";
         Alert.alert(
-          "No Speech Detected",
-          "Could not clearly transcribe your whisper/voice. Please speak clearly or type directly into the box."
+          reason ? "Voice Transcription Issue" : "No Speech Detected",
+          (reason ||
+            "Could not clearly transcribe your whisper/voice. Check that no Bluetooth headset is capturing silence, speak closer to the mic, or type directly into the box.") +
+            diag
         );
       }
     } catch (err) {
       setIsTranscribing(false);
-      setIsRecording(false);
+      activeRecorderRef.current = null;
+      console.error("Transcription error:", err);
       Alert.alert("Voice Error", err.message || "Failed to process audio.");
+    }
+  };
+
+  const handleVoiceButtonPress = () => {
+    if (isRecording) {
+      stopVoiceRecording();
+    } else {
+      startVoiceRecording();
     }
   };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      {/* Redesigned 2-Tier Header with 100% Reset Button Visibility */}
+      {/* Clean Modern Top Header with Brand Badge, Status Pill, and Prominent Reset Button */}
       <View style={styles.topHeaderContainer}>
         <View style={styles.brandRow}>
           <View style={styles.brandBadge}>
             <Text style={styles.brandText}>🚑 Golden Hour+</Text>
           </View>
-          <View style={styles.statusPill}>
-            <Text style={styles.statusPillText}>🛡️ Emergency Ready</Text>
+          <View style={styles.headerRightGroup}>
+            <TouchableOpacity
+              style={[
+                styles.statusPill,
+                serverOnline
+                  ? { backgroundColor: "rgba(34, 197, 94, 0.15)", borderColor: "rgba(34, 197, 94, 0.4)" }
+                  : { backgroundColor: "rgba(239, 68, 68, 0.2)", borderColor: "rgba(239, 68, 68, 0.5)" },
+              ]}
+              onPress={onManageContacts}
+              activeOpacity={0.7}
+            >
+              <Text
+                style={[
+                  styles.statusPillText,
+                  serverOnline ? { color: "#4ade80" } : { color: "#f87171" },
+                ]}
+              >
+                {serverOnline ? "🟢 Cloud" : "🔴 Offline"}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.headerResetBtn}
+              onPress={handleResetConfirmation}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.headerResetBtnText}>🔄 Reset</Text>
+            </TouchableOpacity>
           </View>
-        </View>
-
-        {/* 3-Column Equal-Width Header Action Buttons */}
-        <View style={styles.actionPillsRow}>
-          <TouchableOpacity
-            style={styles.headerPillTelehealth}
-            onPress={() => onOpenTelehealth && onOpenTelehealth(symptomText)}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.headerPillIcon}>🩺</Text>
-            <Text style={styles.headerPillTextTelehealth}>Telehealth</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.headerPillPrimary}
-            onPress={onManageContacts}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.headerPillIcon}>👤</Text>
-            <Text style={styles.headerPillText}>Account</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.headerPillReset}
-            onPress={handleResetConfirmation}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.headerPillIcon}>🔄</Text>
-            <Text style={styles.headerPillTextReset}>Reset</Text>
-          </TouchableOpacity>
         </View>
       </View>
 
@@ -395,9 +534,9 @@ export default function SymptomScreen({
         </View>
       )}
 
-      <Text style={styles.title}>How are you feeling?</Text>
+      <Text style={styles.title}>{t("describeSymptom")}</Text>
       <Text style={styles.subtitle}>
-        Describe your current symptoms, whisper, or speak into the microphone.
+        {profile ? t("welcomeUser", { name: profile.name || "User" }) : t("tagline")}
       </Text>
 
       {/* Voice Recognition & Typing Feedback Banner */}
@@ -405,7 +544,7 @@ export default function SymptomScreen({
         <View style={styles.transcribingBanner}>
           <ActivityIndicator size="small" color="#38bdf8" />
           <Text style={styles.transcribingText}>
-            🔄 Transcribing voice & whispers with AI...
+            🔄 {t("speechTranscribing")}
           </Text>
         </View>
       )}
@@ -413,7 +552,7 @@ export default function SymptomScreen({
       {isTypingAnimation && (
         <View style={styles.typingBanner}>
           <Text style={styles.typingText}>
-            ✍️ Typing recognized words into symptom input...
+            ✍️ {t("speechTranscribing")}
           </Text>
         </View>
       )}
@@ -441,7 +580,7 @@ export default function SymptomScreen({
               style={styles.analyzeNowBtn}
               onPress={() => executeTriage(symptomText)}
             >
-              <Text style={styles.analyzeNowBtnText}>⚡ Check Triage Now</Text>
+              <Text style={styles.analyzeNowBtnText}>⚡ {t("analyzeBtn")}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -451,7 +590,7 @@ export default function SymptomScreen({
       <View style={styles.inputContainer}>
         <TextInput
           style={[styles.input, { height: 95 }]}
-          placeholder="Describe your symptom, e.g. 'tooth pain', 'severe migraine', 'stomach ache'"
+          placeholder={t("symptomPlaceholder")}
           placeholderTextColor="#778092"
           value={symptomText}
           onChangeText={(val) => {
@@ -465,9 +604,18 @@ export default function SymptomScreen({
         )}
       </View>
 
+      {/* IoT Heart Rate Live Status Indicator */}
+      {iotHeartRateLive ? (
+        <View style={styles.iotBadge}>
+          <Text style={styles.iotBadgeText}>
+            📡 {t("pulseSensor", { hr: Math.round(iotHeartRateLive) })}
+          </Text>
+        </View>
+      ) : null}
+
       <TextInput
         style={styles.input}
-        placeholder="Heart rate (optional, bpm e.g. 110)"
+        placeholder={t("heartRatePlaceholder")}
         placeholderTextColor="#778092"
         value={heartRate}
         onChangeText={setHeartRate}
@@ -475,7 +623,7 @@ export default function SymptomScreen({
       />
 
       <View style={styles.switchRow}>
-        <Text style={styles.switchLabel}>I'm currently exercising / active</Text>
+        <Text style={styles.switchLabel}>{t("exercisingLabel")}</Text>
         <Switch
           value={exercising}
           onValueChange={setExercising}
@@ -490,15 +638,15 @@ export default function SymptomScreen({
           styles.voiceButton,
           isRecording && styles.voiceButtonRecording,
         ]}
-        onPress={recordAndSubmit}
-        disabled={isRecording || isTranscribing}
+        onPress={handleVoiceButtonPress}
+        disabled={isTranscribing}
       >
         <Text style={styles.buttonText}>
           {isRecording
-            ? `🔴 Listening / Recording... ${recordSecondsLeft}s`
+            ? t("recordingVoice", { sec: recordSecondsLeft })
             : isTranscribing
-            ? "⏳ Processing Speech..."
-            : "🎤 Speak / Whisper Symptoms Hands-Free"}
+              ? t("speechTranscribing")
+              : t("voiceRecordBtn")}
         </Text>
       </TouchableOpacity>
 
@@ -511,7 +659,7 @@ export default function SymptomScreen({
         {loading ? (
           <ActivityIndicator color="#fff" />
         ) : (
-          <Text style={styles.buttonText}>Analyze & Check Triage Risk</Text>
+          <Text style={styles.buttonText}>{t("analyzeBtn")}</Text>
         )}
       </TouchableOpacity>
 
@@ -624,11 +772,12 @@ export default function SymptomScreen({
 const styles = StyleSheet.create({
   container: { padding: 18, backgroundColor: "#0f1115", flexGrow: 1 },
 
-  /* 2-Tier Header Styling */
+  /* Clean Top Header Styling */
   topHeaderContainer: {
     backgroundColor: "#131824",
     borderRadius: 14,
-    padding: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
     marginBottom: 16,
     borderWidth: 1,
     borderColor: "#1e2838",
@@ -637,7 +786,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 10,
   },
   brandBadge: {
     backgroundColor: "#1c2230",
@@ -652,76 +800,36 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     fontSize: 15,
   },
+  headerRightGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   statusPill: {
     backgroundColor: "#0d2818",
-    paddingVertical: 4,
+    paddingVertical: 5,
     paddingHorizontal: 8,
     borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#166534",
   },
   statusPillText: {
     color: "#4ade80",
     fontSize: 11,
     fontWeight: "700",
   },
-
-  /* 3-Column Equal-Width Header Action Buttons */
-  actionPillsRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  headerPillTelehealth: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#0f233a",
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: "#38bdf8",
-    gap: 4,
-  },
-  headerPillTextTelehealth: {
-    color: "#38bdf8",
-    fontWeight: "800",
-    fontSize: 12,
-  },
-  headerPillPrimary: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#1a233a",
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#2a6ef5",
-    gap: 4,
-  },
-  headerPillText: {
-    color: "#60a5fa",
-    fontWeight: "800",
-    fontSize: 12,
-  },
-  headerPillReset: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+  headerResetBtn: {
     backgroundColor: "#3a151b",
-    paddingVertical: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
     borderRadius: 8,
-    borderWidth: 1.5,
+    borderWidth: 1.2,
     borderColor: "#ef4444",
-    gap: 4,
   },
-  headerPillTextReset: {
+  headerResetBtnText: {
     color: "#fee2e2",
-    fontWeight: "900",
-    fontSize: 12,
-  },
-  headerPillIcon: {
-    fontSize: 13,
+    fontWeight: "800",
+    fontSize: 11,
   },
 
   /* Profile Summary Chip */
@@ -998,4 +1106,21 @@ const styles = StyleSheet.create({
   },
   sosButtonText: { color: "#fff", fontWeight: "900", fontSize: 17 },
   sosSubText: { color: "#fca5a5", fontSize: 11, marginTop: 4 },
+
+  iotBadge: {
+    backgroundColor: "#0d2818",
+    borderWidth: 1,
+    borderColor: "#2ecc71",
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    marginBottom: 8,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  iotBadgeText: {
+    color: "#2ecc71",
+    fontSize: 12,
+    fontWeight: "800",
+  },
 });

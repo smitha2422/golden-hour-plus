@@ -34,7 +34,7 @@ class TestNotify(unittest.TestCase):
         orig_number = notify.TWILIO_NUMBER
         try:
             notify._client = fake_client
-            notify.TWILIO_NUMBER = "+17372508034"
+            notify.TWILIO_NUMBER = "+14302373549"
 
             res = send_sms_alert("9876543210", "Test message")
             self.assertTrue(res["success"])

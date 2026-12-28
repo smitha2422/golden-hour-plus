@@ -281,7 +281,7 @@ def create_presentation(output_path="Golden_Hour_Plus_Presentation.pptx"):
 
     add_card(slide4, Inches(9.65), Inches(2.0), col4_w, Inches(4.8), "Integration APIs", [
         "Twilio Voice & SMS: Automated voice call alert triggers & SMS dispatch.",
-        "CallMeBot WhatsApp: Instant rich notifications to emergency contacts.",
+        "Official Telegram Bot API: Instant automated rich notifications to emergency contacts.",
         "Mapping & Navigation: Reverse geocoding + turn-by-turn routing links."
     ], "🌐", COLOR_SUCCESS)
 

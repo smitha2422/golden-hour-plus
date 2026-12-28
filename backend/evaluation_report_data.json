@@ -175,49 +175,49 @@
     "benchmarks": [
       {
         "Emergency Location": "Brigade Road / Residency Rd",
-        "Naive ETA (min)": "7.7",
-        "Golden Hour+ ETA (min)": "2.1",
-        "Time Saved (min)": "5.6",
-        "Speedup (%)": "72.6%",
-        "Matched Hospital": "City Cardiac Institute"
+        "Naive ETA (min)": "553.6",
+        "Golden Hour+ ETA (min)": "5.7",
+        "Time Saved (min)": "547.9",
+        "Speedup (%)": "99.0%",
+        "Matched Hospital": "Fortis Hospital, Cunning"
       },
       {
         "Emergency Location": "Indiranagar CMH Road",
-        "Naive ETA (min)": "21.2",
-        "Golden Hour+ ETA (min)": "8.3",
-        "Time Saved (min)": "12.9",
-        "Speedup (%)": "60.9%",
-        "Matched Hospital": "Neuro & Stroke Center"
+        "Naive ETA (min)": "566.8",
+        "Golden Hour+ ETA (min)": "0.7",
+        "Time Saved (min)": "566.1",
+        "Speedup (%)": "99.9%",
+        "Matched Hospital": "Manipal Hospital, HAL Ol"
       },
       {
         "Emergency Location": "Koramangala 80ft Road",
-        "Naive ETA (min)": "19.3",
+        "Naive ETA (min)": "560.6",
         "Golden Hour+ ETA (min)": "1.9",
-        "Time Saved (min)": "17.4",
-        "Speedup (%)": "90.2%",
-        "Matched Hospital": "Neuro & Stroke Center"
+        "Time Saved (min)": "558.7",
+        "Speedup (%)": "99.7%",
+        "Matched Hospital": "St. John's Medical Colle"
       },
       {
         "Emergency Location": "HSR Layout Sector 3",
-        "Naive ETA (min)": "30.5",
+        "Naive ETA (min)": "566.3",
         "Golden Hour+ ETA (min)": "1.6",
-        "Time Saved (min)": "28.9",
-        "Speedup (%)": "94.8%",
-        "Matched Hospital": "Neuro & Stroke Center"
+        "Time Saved (min)": "564.7",
+        "Speedup (%)": "99.7%",
+        "Matched Hospital": "St. John's Medical Colle"
       },
       {
         "Emergency Location": "Malleshwaram 15th Cross",
-        "Naive ETA (min)": "16.2",
+        "Naive ETA (min)": "539.7",
         "Golden Hour+ ETA (min)": "2.3",
-        "Time Saved (min)": "13.9",
-        "Speedup (%)": "85.8%",
-        "Matched Hospital": "City Cardiac Institute"
+        "Time Saved (min)": "537.4",
+        "Speedup (%)": "99.6%",
+        "Matched Hospital": "Fortis Hospital, Cunning"
       }
     ],
-    "avg_naive": 18.98,
-    "avg_gh": 3.2399999999999998,
-    "avg_saved": 15.74,
-    "avg_pct": 82.92939936775554
+    "avg_naive": 557.4,
+    "avg_gh": 2.44,
+    "avg_saved": 554.9599999999999,
+    "avg_pct": 99.56225331898098
   },
   "voice_pipeline_accuracy": {
     "phrases": [
@@ -347,12 +347,12 @@
       },
       {
         "Pipeline Stage": "4. Ambulance Selection & Green Corridor",
-        "Latency (ms)": "0.07 ms",
+        "Latency (ms)": "0.09 ms",
         "Share (%)": "0.0%"
       },
       {
         "Pipeline Stage": "5. Specialty Hospital Matching",
-        "Latency (ms)": "0.01 ms",
+        "Latency (ms)": "0.05 ms",
         "Share (%)": "0.0%"
       },
       {
@@ -361,7 +361,7 @@
         "Share (%)": "66.9%"
       }
     ],
-    "total_ms": 1270.1008000108413,
-    "total_seconds": 1.2701008000108414
+    "total_ms": 1270.1571000320837,
+    "total_seconds": 1.2701571000320837
   }
 }

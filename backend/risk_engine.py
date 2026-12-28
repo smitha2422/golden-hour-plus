@@ -1,6 +1,5 @@
 import os
 import joblib
-import pandas as pd
 import warnings
 
 CRITICAL_SYMPTOMS = {
@@ -60,6 +59,7 @@ def classify_risk(age: int, heart_rate: float, symptom_text: str) -> str:
 
     if _model is not None:
         try:
+            import pandas as pd
             features = pd.DataFrame(
                 [[age, heart_rate or 80, _severity_score(symptom_text)]],
                 columns=["age", "heart_rate", "symptom_severity_score"],

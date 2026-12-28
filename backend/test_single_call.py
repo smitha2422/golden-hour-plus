@@ -6,7 +6,7 @@ load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 client = Client(os.getenv("TWILIO_SID"), os.getenv("TWILIO_AUTH_TOKEN"))
 
-candidate_from = ["+17372508034", "+17343367650"]
+candidate_from = ["+14302373549", "+17343367650"]
 target_number = "+917892204388"
 
 for from_number in candidate_from:
